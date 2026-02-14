@@ -29,12 +29,7 @@
       ```
       execute as @e[
         type=minecraft:sheep,
-        x={x},
-        y={y},
-        z={z},
-        distance=..0.5,
         tag={tag},
-        limit=1
       ] run data merge entity @s {Color:{color}b}
       ```
       不过为了优化性能，我采用了差异更新的思路，在每一帧只更新颜色需要变化的羊的状态即可，这样可以大幅减少总命令数。实测优化率为$92.5\%$。

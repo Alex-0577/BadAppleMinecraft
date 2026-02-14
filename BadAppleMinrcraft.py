@@ -138,8 +138,6 @@ class BadAppleMinecraftConverter:
                 x, y, z = sheep_info['x'], sheep_info['y'], sheep_info['z']
                 
                 # 创建命令：使用标签选择特定羊并更新颜色
-                # 注意：我们使用坐标+标签双重选择确保唯一性
-                # cmd = f"execute as @e[type=minecraft:sheep,x={x},y={y},z={z},distance=..0.5,tag={tag},limit=1] run data merge entity @s {{Color:{color}b}}"
                 cmd = f"execute as @e[tag={tag}] run data merge entity @s {{Color:{color}b}}"
                 commands.append(cmd)
         
