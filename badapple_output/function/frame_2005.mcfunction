@@ -1,1 +1,0 @@
-execute as @e[tag=pixel_24_13] run data merge entity @s {Color:0b}

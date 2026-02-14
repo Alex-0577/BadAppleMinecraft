@@ -17,7 +17,6 @@ class BadAppleMinecraftConverter:
         self.video_path = video_path
         self.output_dir = Path(output_dir)
         self.frames_dir = self.output_dir / "frames"
-        self.commands_dir = self.output_dir / "function"
         
         # 显示屏配置
         self.display_width = display_width   # 羊的列数
@@ -36,7 +35,6 @@ class BadAppleMinecraftConverter:
         
         # 创建输出目录
         os.makedirs(self.frames_dir, exist_ok=True)
-        os.makedirs(self.commands_dir, exist_ok=True)
         
         # 初始化羊坐标映射
         self.sheep_coordinates = self._generate_sheep_coordinates()
@@ -158,7 +156,10 @@ class BadAppleMinecraftConverter:
             commands.insert(2, f"execute as @e[type=minecraft:sheep,tag=pixel_] run data merge entity @s {{NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b,Age:0}}")
         
         # 保存到文件
-        func_file = self.commands_dir / f"frame_{frame_index:04d}.mcfunction"
+        datapack_funcs_dir = self.output_dir / "badapple_data_pack" / "data" / "badapple" / "function"
+        os.makedirs(datapack_funcs_dir, exist_ok=True) # 确保目录存在
+        func_file = datapack_funcs_dir / f"frame_{frame_index:04d}.mcfunction" # 修改路径
+
         with open(func_file, 'w', encoding='utf-8') as f:
             f.write("\n".join(commands))
         
@@ -210,9 +211,13 @@ class BadAppleMinecraftConverter:
     def generate_control_functions(self, total_frames):
         """生成控制播放的函数"""
         print("正在生成控制函数...")
+
+        # 定义数据包内函数的最终输出路径
+        datapack_funcs_dir = self.output_dir / "badapple_data_pack" / "data" / "badapple" / "function"
+        os.makedirs(datapack_funcs_dir, exist_ok=True)
         
         # 1. 主播放函数
-        main_func = self.commands_dir / "play.mcfunction"
+        main_func = datapack_funcs_dir / "play.mcfunction"
         with open(main_func, 'w', encoding='utf-8') as f:
             f.write("""# Bad Apple 播放主函数
 # 初始化计分板
@@ -228,7 +233,7 @@ function badapple:play_next
 """)
         
         # 2. 下一帧播放函数
-        play_next = self.commands_dir / "play_next.mcfunction"
+        play_next = datapack_funcs_dir / "play_next.mcfunction"
         commands = ["# 播放下一帧并安排下一帧"]
         
         # 添加所有帧的条件执行
@@ -248,7 +253,7 @@ function badapple:play_next
             f.write("\n".join(commands))
         
         # 3. 停止播放函数
-        stop_func = self.commands_dir / "stop.mcfunction"
+        stop_func = datapack_funcs_dir / "stop.mcfunction"
         with open(stop_func, 'w', encoding='utf-8') as f:
             f.write("""# 停止播放
 schedule clear badapple:play_next
@@ -256,7 +261,7 @@ say 播放已停止
 """)
         
         # 4. 重置函数
-        reset_func = self.commands_dir / "reset.mcfunction"
+        reset_func = datapack_funcs_dir / "reset.mcfunction"
         with open(reset_func, 'w', encoding='utf-8') as f:
             f.write("""# 重置播放器
 scoreboard players set current_frame badapple_frame 0
@@ -264,46 +269,100 @@ scoreboard players set frame_timer badapple_timer 0
 say 播放器已重置
 """)
         
-        print("控制函数生成完成!")
-    
-    def generate_sheep_spawn_function(self):
-        """生成羊群生成函数"""
-        print("正在生成羊群生成函数...")
-        
-        spawn_func = self.commands_dir / "spawn_sheep.mcfunction"
-        commands = [
-            "# 生成Bad Apple显示屏羊群",
-            "# 分辨率: 32×24 = 768只羊",
-            "# 使用前请确保区域清空",
-            ""
-        ]
-        
-        # 生成每只羊
-        for (col, row), sheep_info in self.sheep_coordinates.items():
-            x, y, z = sheep_info['x'], sheep_info['y'], sheep_info['z']
-            tag = sheep_info['tag']
-            
-            # 生成命令：召唤羊并设置初始状态
-            cmd = f"summon minecraft:sheep {x} {y} {z} {{NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b,Tags:[\"badapple_display\",\"{tag}\"],Color:0b}}"
-            commands.append(cmd)
-        
-        # 添加完成提示
-        commands.append("")
-        commands.append("# 羊群生成完成!")
-        commands.append(f"say 已生成 {self.total_pixels} 只羊作为显示屏")
-        
-        with open(spawn_func, 'w', encoding='utf-8') as f:
-            f.write("\n".join(commands))
-        
         # 生成清理函数
-        clear_func = self.commands_dir / "clear_sheep.mcfunction"
+        clear_func = datapack_funcs_dir / "clear_sheep.mcfunction"
         with open(clear_func, 'w', encoding='utf-8') as f:
             f.write("""# 清理所有显示屏羊
 execute as @e[type=minecraft:sheep,tag=badapple_display] run kill @s
 say 已清理所有显示屏羊
 """)
         
-        print("羊群生成函数完成!")
+        print("控制函数生成完成!")
+    
+    def generate_sheep_spawn_function(self):
+        """生成羊群生成函数 (使用动态坐标)"""
+        print("正在生成羊群生成函数...")
+        
+        # 定义数据包内函数的最终输出路径
+        datapack_funcs_dir = self.output_dir / "badapple_data_pack" / "data" / "badapple" / "function"
+        os.makedirs(datapack_funcs_dir, exist_ok=True)
+        
+        # spawn_func = datapack_funcs_dir / "spawn_sheep.mcfunction"
+        # commands = [
+        #     "# 生成Bad Apple显示屏羊群 (动态坐标版)",
+        #     "# 分辨率: {self.display_width}×{self.display_height}",
+        #     "# 使用前请用 /function badapple:set_corner 设置左上角坐标",
+        #     "",
+        #     "# 初始化计分板（如果未初始化）",
+        #     "scoreboard objectives add badapple_x dummy",
+        #     "scoreboard objectives add badapple_y dummy",
+        #     "scoreboard objectives add badapple_z dummy",
+        #     "",
+        #     "# 检查坐标是否已设置，若未设置则使用默认值 (~ ~4 ~)",
+        #     "execute unless score display_x badapple_x matches .. run scoreboard players set display_x badapple_x 0",
+        #     "execute unless score display_y badapple_y matches .. run scoreboard players set display_y badapple_y 4",
+        #     "execute unless score display_z badapple_z matches .. run scoreboard players set display_z badapple_z 0",
+        #     "",
+        #     "# 在计分板设定的坐标位置执行生成命令",
+        #     "execute positioned ~ ~ ~ run function badapple:spawn",
+        #     "",
+        #     "say 羊群显示屏已生成！"
+        # ]
+        
+        # with open(spawn_func, 'w', encoding='utf-8') as f:
+        #     f.write("\n".join(commands))
+
+        direction_reset_func = datapack_funcs_dir / 'direction_reset.mcfunciton'
+        direction_reset_commands = [
+            "execute as @p at @s run teleport @s ~ ~ ~ ~10 ~"
+        ]
+        with open(direction_reset_func, 'w', encoding='utf-8') as f:
+            f.write("\n".join(direction_reset_commands))
+
+        
+        spawn_function = datapack_funcs_dir / "spawn.mcfunction"
+        inner_commands = [
+            "# 以当前位置(~ ~ ~)为显示屏的左上角生成羊群",
+            "# 面向方向为短边，面向方向的左侧为长边"
+        ]
+        
+        # 生成每只羊的命令 (使用相对偏移坐标)
+        for (col, row), sheep_info in self.sheep_coordinates.items():
+            tag = sheep_info['tag']
+            # 相对偏移：X=列数，Y=0，Z=行数 (Y固定为地面以上4格)
+            x_offset = col
+            y_offset = 0  # 因为基准坐标已包含Y值，这里相对偏移为0
+            z_offset = row
+            
+            cmd = f"summon minecraft:sheep ^{x_offset} ^{y_offset} ^{z_offset} {{NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b,Tags:[\"badapple_display\",\"{tag}\"],Color:0b}}"
+            inner_commands.append(cmd)
+        
+        with open(spawn_function, 'w', encoding='utf-8') as f:
+            f.write("\n".join(inner_commands))
+        
+        # # 生成设置坐标的函数
+        # set_corner_func = datapack_funcs_dir / "set_corner.mcfunction"
+        # set_corner_commands = [
+        #     "# 设置显示屏左上角坐标",
+        #     "# 用法: /function badapple:set_corner {0:x,1:y,2:z}",
+        #     "",
+        #     "scoreboard objectives add badapple_x dummy",
+        #     "scoreboard objectives add badapple_y dummy",
+        #     "scoreboard objectives add badapple_z dummy",
+        #     "",
+        #     "# 将当前执行位置的坐标存入计分板",
+        #     "execute store result score display_x badapple_x run data get entity @s Pos[0] 1",
+        #     "execute store result score display_y badapple_y run data get entity @s Pos[1] 1",
+        #     "execute store result score display_z badapple_z run data get entity @s Pos[2] 1",
+        #     "",
+        #     "say 已设置显示屏左上角坐标为: X=$(display_x), Y=$(display_y), Z=$(display_z)",
+        #     "say 现在可以使用 /function badapple:spawn_sheep 生成羊群。"
+        # ]
+        
+        # with open(set_corner_func, 'w', encoding='utf-8') as f:
+        #     f.write("\n".join(set_corner_commands))
+        
+        print("羊群生成函数完成! ")
     
     def generate_pack_mcmeta(self):
         """生成数据包元数据文件"""
@@ -322,15 +381,6 @@ say 已清理所有显示屏羊
         with open(pack_dir / "pack.mcmeta", 'w', encoding='utf-8') as f:
             json.dump(mcmeta, f, indent=2)
         
-        # 创建函数目录结构
-        funcs_dir = pack_dir / "data" / "badapple" / "function"
-        os.makedirs(funcs_dir, exist_ok=True)
-        
-        # 复制所有函数文件
-        import shutil
-        for func_file in self.commands_dir.glob("*.mcfunction"):
-            shutil.copy2(func_file, funcs_dir / func_file.name)
-        
         print(f"数据包已生成到: {pack_dir}")
         
         # 生成安装说明
@@ -345,6 +395,10 @@ say 已清理所有显示屏羊
 
 2. 在游戏中执行:
    /reload  # 重新加载数据包
+
+3. 设定显示屏位置
+   /function badapple:set_corner <x> <y> <z>
+   设置显示屏左上角坐标
    
 3. 生成显示屏羊群:
    /function badapple:spawn_sheep

@@ -1,9 +1,0 @@
-execute as @e[tag=pixel_3_3] run data merge entity @s {Color:15b}
-execute as @e[tag=pixel_3_9] run data merge entity @s {Color:0b}
-execute as @e[tag=pixel_8_9] run data merge entity @s {Color:0b}
-execute as @e[tag=pixel_3_11] run data merge entity @s {Color:15b}
-execute as @e[tag=pixel_7_13] run data merge entity @s {Color:15b}
-execute as @e[tag=pixel_38_25] run data merge entity @s {Color:15b}
-execute as @e[tag=pixel_37_26] run data merge entity @s {Color:15b}
-execute as @e[tag=pixel_45_29] run data merge entity @s {Color:15b}
-execute as @e[tag=pixel_40_30] run data merge entity @s {Color:15b}

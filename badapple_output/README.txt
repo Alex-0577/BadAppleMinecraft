@@ -7,6 +7,10 @@ Bad Apple Minecraft 羊群显示屏 - 安装说明
 
 2. 在游戏中执行:
    /reload  # 重新加载数据包
+
+3. 设定显示屏位置
+   /function badapple:set_corner <x> <y> <z>
+   设置显示屏左上角坐标
    
 3. 生成显示屏羊群:
    /function badapple:spawn_sheep
